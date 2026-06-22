@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Môi Trường - Environmental Issues Worksheet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #ecfdf5;
+            color: #064e3b;
+        }
+
+        /* Auto-expanding textarea hidden scrollbar */
+        textarea {
+            resize: none;
+            overflow: hidden;
+            min-height: 80px;
+        }
+
+        /* ContentEditable styles */
+        [contenteditable="true"]:empty:before {
+            content: attr(placeholder);
+            color: #9ca3af;
+            pointer-events: none;
+            display: block; /* For Firefox */
+        }
+        
+        [contenteditable="true"]:focus {
+            outline: 2px solid #34d399;
+            outline-offset: -2px;
+        }
+
+        /* Teacher Notes specific styles */
+        .teacher-note-highlight {
+            background-color: #d1fae5;
+            border-bottom: 2px dashed #10b981;
+            color: #047857;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0 2px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .teacher-note-highlight:hover {
+            background-color: #a7f3d0;
+        }
+
+        /* Floating Tooltip styling */
+        #tooltip {
+            position: absolute;
+            z-index: 1000;
+            background-color: #064e3b;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            max-width: 300px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            display: none;
+        }
+        
+        #tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -6px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: #064e3b transparent transparent transparent;
+        }
+
+        /* Mini Toolbar Popover */
+        #mini-toolbar, #note-input-modal {
+            position: absolute;
+            z-index: 1050;
+            display: none;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .tool-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            color: #064e3b;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+        .tool-btn:hover {
+            background-color: #d1fae5;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- Header Section -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-emerald-100 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl text-emerald-900">Environmental Issues</h1>
+                    <p class="text-sm text-emerald-600" id="mode-indicator">Chế độ: Học sinh làm bài</p>
+                </div>
+            </div>
+            
+            <div class="w-full md:w-auto relative" id="student-name-container">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fa-regular fa-user text-emerald-400"></i>
+                </div>
+                <input type="text" id="studentName" placeholder="Họ và tên học sinh (*)" 
+                    class="block w-full md:w-64 pl-10 pr-3 py-2.5 border border-emerald-200 rounded-xl leading-5 bg-emerald-50 placeholder-emerald-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition-all" required>
+            </div>
+        </div>
+    </header>
+
+    <!-- Share/Action Banner (Hidden initially) -->
+    <div id="action-banner" class="hidden bg-emerald-500 text-white shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-circle-check text-xl"></i>
+                <span id="banner-text" class="font-semibold">Đã lưu bài! Hãy copy link gửi giáo viên.</span>
+            </div>
+            <button onclick="copyCurrentUrl()" class="bg-white text-emerald-600 px-5 py-2 rounded-xl font-bold hover:bg-emerald-50 transition-colors shadow-sm flex items-center gap-2">
+                <i class="fa-regular fa-copy"></i> Copy Link
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 mt-8">
+        
+        <!-- Progress Bar -->
+        <div class="mb-8" id="progress-container">
+            <div class="flex justify-between text-sm font-semibold text-emerald-600 mb-2">
+                <span id="section-counter">Section 1 of 6</span>
+            </div>
+            <div class="w-full bg-emerald-100 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 16.66%"></div>
+            </div>
+        </div>
+
+        <!-- Section Container -->
+        <div id="quiz-container" class="bg-white shadow-lg shadow-emerald-100/50 rounded-2xl p-6 md:p-8 border border-emerald-50 relative">
+            <!-- Content will be injected here via JS -->
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex justify-between mt-6 gap-4">
+            <button id="btn-prev" onclick="navigate(-1)" class="px-6 py-3 rounded-xl font-bold text-emerald-600 bg-emerald-100 hover:bg-emerald-200 transition-colors hidden">
+                <i class="fa-solid fa-arrow-left mr-2"></i> Quay Lại
+            </button>
+            <div class="flex-grow"></div>
+            <button id="btn-next" onclick="navigate(1)" class="px-6 py-3 rounded-xl font-bold text-white bg-emerald-500 hover:bg-emerald-600 shadow-md shadow-emerald-200 transition-all">
+                Tiếp Theo <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+            <button id="btn-submit" onclick="submitWork()" class="hidden px-8 py-3 rounded-xl font-bold text-white bg-green-500 hover:bg-green-600 shadow-md shadow-green-200 transition-all">
+                <i class="fa-solid fa-paper-plane mr-2"></i> Nộp Bài
+            </button>
+            <!-- Teacher specific button -->
+            <button id="btn-finish-grading" onclick="finishGrading()" class="hidden px-8 py-3 rounded-xl font-bold text-white bg-purple-500 hover:bg-purple-600 shadow-md shadow-purple-200 transition-all">
+                <i class="fa-solid fa-check-double mr-2"></i> Hoàn Thành Chấm & Tạo Link
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Floating Tooltip for viewing notes -->
+    <div id="tooltip"></div>
+
+    <!-- Mini Toolbar for Teacher Selection -->
+    <div id="mini-toolbar" class="bg-white border border-emerald-100 rounded-xl p-1 flex gap-1 items-center">
+        <button class="tool-btn font-bold" onclick="formatText('bold')" title="Bôi đậm"><i class="fa-solid fa-bold"></i></button>
+        <button class="tool-btn" onclick="formatText('strikeThrough')" title="Gạch ngang"><i class="fa-solid fa-strikethrough"></i></button>
+        <button class="tool-btn text-yellow-500" onclick="formatText('hiliteColor', '#fef08a')" title="Highlight"><i class="fa-solid fa-highlighter"></i></button>
+        <button class="tool-btn text-red-500 font-bold" onclick="formatText('foreColor', '#ef4444')" title="Chữ đỏ">A</button>
+        <div class="w-px h-6 bg-emerald-200 mx-1"></div>
+        <button class="tool-btn text-emerald-600" onclick="openNoteModal()" title="Thêm Lời phê (Note)"><i class="fa-solid fa-comment-medical"></i></button>
+    </div>
+
+    <!-- Note Input Modal -->
+    <div id="note-input-modal" class="bg-white border border-emerald-200 rounded-xl p-3 shadow-xl shadow-emerald-900/10 w-64">
+        <label class="block text-xs font-bold text-emerald-700 mb-2">Thêm lời phê cho đoạn chọn:</label>
+        <textarea id="note-textarea" class="w-full bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 mb-2" rows="2" placeholder="Nhập nhận xét..."></textarea>
+        <div class="flex justify-end gap-2">
+            <button onclick="closeNoteModal()" class="px-3 py-1.5 text-xs font-bold text-emerald-600 bg-emerald-100 hover:bg-emerald-200 rounded-lg">Hủy</button>
+            <button onclick="confirmNote()" class="px-3 py-1.5 text-xs font-bold text-white bg-emerald-500 hover:bg-emerald-600 rounded-lg">Thêm</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-800 text-white px-5 py-3 rounded-xl shadow-lg transform transition-transform duration-300 translate-y-20 opacity-0 z-50">
+        <span id="toast-msg">Thành công!</span>
+    </div>
+
+    <script>
+        // --- DATA STRUCTURE ---
+        const sectionsData = [
+            {
+                title: "Exploitation of natural resources",
+                type: "Cause & Impact",
+                icon: "fa-earth-americas text-blue-500",
+                items: [
+                    {
+                        en: "<b>Beneficial for the national economic development</b>",
+                        vi: "Phụ thuộc quá nhiều vào nhiên liệu hóa thạch (fossil fuel) như than đá, dầu và khí đốt (nguồn cung hữu hạn và không thể tái tạo) => Cạn kiệt tài nguyên thiên nhiên (natural resource depletion)."
+                    },
+                    {
+                        en: "<b>Release large amounts of greenhouse gases</b>",
+                        vi: "Giải phóng lượng lớn khí nhà kính do việc khai thác (extraction) và đốt cháy (combustion) nhiên liệu hóa thạch => Góp phần vào sự nóng lên toàn cầu và biến đổi khí hậu => Nhiệt độ tăng có thể gây ra lũ lụt, hạn hán và mất cân bằng sinh thái."
+                    },
+                    {
+                        en: "<b>Space for residential areas and industrial activities</b>",
+                        vi: `Phá rừng (Deforestation) - hy sinh rừng và chặt cây để xây dựng các công trình cho con người => Hậu quả tàn khốc bao gồm:
+                            <ul class="list-disc pl-5 mt-2 space-y-1">
+                                <li>Xói mòn đất (Soil erosion) => tăng nguy cơ lũ lụt, sa mạc hóa (desertification).</li>
+                                <li>Gia tăng lượng khí nhà kính => nóng lên toàn cầu.</li>
+                                <li>Phá hủy môi trường sống (habitat destruction) => suy giảm/mất đa dạng sinh học.</li>
+                                <li>Nếu không có rừng làm rào cản tự nhiên, nước mưa chảy xiết xuống các khu vực đông dân cư => nguy cơ lũ lụt cao hơn.</li>
+                            </ul>`
+                    }
+                ]
+            },
+            {
+                title: "Exploitation of natural resources",
+                type: "Solutions",
+                icon: "fa-seedling text-emerald-500",
+                items: [
+                    {
+                        en: "<b>A sustainability program</b>",
+                        vi: "Chương trình bền vững (sustainability program) nhằm giáo dục mọi người về tầm quan trọng của việc bảo tồn/sử dụng tiết kiệm tài nguyên thiên nhiên (conserving natural resources)."
+                    },
+                    {
+                        en: "<b>Impose stricter environmental regulation with heavy fines</b>",
+                        vi: `Áp dụng các quy định môi trường nghiêm ngặt hơn kèm theo hình phạt nặng cho cả cá nhân và doanh nghiệp, nhằm giảm thiểu tác động của con người lên môi trường, bao gồm:
+                            <ul class="list-disc pl-5 mt-2 space-y-1">
+                                <li>Quy định phân loại rác thải chặt chẽ hơn (stricter waste-sorting regulations).</li>
+                                <li>Giám sát và kiểm soát khí thải công nghiệp (industrial emissions).</li>
+                                <li>Phạt nặng những người gây ô nhiễm (polluters).</li>
+                            </ul>`
+                    },
+                    {
+                        en: "<b>Encourage the adoption of cleaner technologies / environmentally friendly technologies</b>",
+                        vi: "Khuyến khích áp dụng công nghệ sạch hơn / công nghệ thân thiện với môi trường (environmentally friendly technologies)."
+                    }
+                ]
+            },
+            {
+                title: "Plastic bags / Plastic waste / Single-use products",
+                type: "Cause & Impact",
+                icon: "fa-bag-shopping text-gray-500",
+                items: [
+                    {
+                        en: "<b>Overconsumption</b>",
+                        vi: "Tiêu thụ quá mức: Do chi phí thấp và sự tiện lợi => dễ dàng mua sắm => tạo ra lượng lớn rác thải nhựa bị vứt bỏ không đúng cách (improperly disposed) => kết thúc ở những bãi đất trống, sông, hồ và đại dương => làm ô nhiễm đất và hệ sinh thái nước."
+                    },
+                    {
+                        en: "<b>Hard to decompose</b>",
+                        vi: `Khó phân hủy: Túi nilon không phân hủy sinh học (non-biodegradable) và có thể mất hàng trăm năm để phân hủy => tích lũy (accumulate) ở các bãi rác.
+                            <ul class="list-disc pl-5 mt-2 space-y-1">
+                                <li>Làm giảm chất lượng đất như độ màu mỡ (fertility) và khả năng hấp thụ nước => về lâu dài có thể làm hại cây trồng và gây ra lũ lụt.</li>
+                                <li>Dẫn đến tình trạng khan hiếm đất đai (land scarcity): Các bãi rác trở nên quá tải, chiếm diện tích lớn đáng lẽ có thể dùng cho các mục đích năng suất khác như trồng rừng hay khu dân cư.</li>
+                            </ul>`
+                    },
+                    {
+                        en: "<b>Cause biodiversity loss and ecosystem imbalance</b>",
+                        vi: "Túi nilon trôi vào đại dương => động vật biển có thể nhầm chúng là thức ăn và nuốt phải => phá hủy hệ tiêu hóa của chúng => gây tử vong."
+                    },
+                    {
+                        en: "<b>Break down into microplastic</b>",
+                        vi: "Phân hủy thành hạt vi nhựa (microplastic): Làm ô nhiễm nước => động vật tiêu thụ chúng => xâm nhập vào chuỗi thức ăn => tích tụ (accumulate) trong cơ thể người thông qua việc tiêu thụ hải sản => gây ra những rủi ro nghiêm trọng cho sức khỏe con người."
+                    },
+                    {
+                        en: "<b>Example: Sea turtles</b>",
+                        vi: "Rùa biển: Nhầm rác thải nhựa là thức ăn và nuốt phải hoặc bị vướng vào lưới đánh cá, mảnh vụn nhựa (plastic debris) => một số loài rùa biển hiện đang bị đe dọa (threatened) hoặc có nguy cơ tuyệt chủng (endangered)."
+                    }
+                ]
+            },
+            {
+                title: "Plastic bags / Plastic waste / Single-use products",
+                type: "Solutions",
+                icon: "fa-recycle text-emerald-500",
+                items: [
+                    {
+                        en: "<b>Impose higher taxes on single-use plastic bags</b>",
+                        vi: "Đánh thuế cao hơn đối với túi nilon dùng một lần (single-use plastic bags): Khuyến khích doanh nghiệp, nhà bán lẻ và người tiêu dùng chuyển sang các sản phẩm bền vững / Hạn chế tiêu thụ quá mức => giảm lượng rác thải nhựa."
+                    },
+                    {
+                        en: "<b>Promote reusable alternatives</b>",
+                        vi: "Thúc đẩy các sản phẩm thay thế có thể tái sử dụng như túi giấy và các sản phẩm phân hủy sinh học (biodegradable products): Giảm sự phụ thuộc vào các sản phẩm dùng một lần (disposable items) => giảm thiểu ô nhiễm môi trường."
+                    },
+                    {
+                        en: "<b>Improve waste management and recycling systems</b>",
+                        vi: "Cải thiện hệ thống quản lý rác thải và tái chế: Đảm bảo thu gom và xử lý rác thải nhựa đúng cách => ngăn chặn nhựa thải ra môi trường một cách sai trái."
+                    }
+                ]
+            },
+            {
+                title: "Animal Extinction",
+                type: "Cause & Impact",
+                icon: "fa-paw text-orange-500",
+                items: [
+                    {
+                        en: "<b>Habitat Loss: Deforestation for humans's purpose</b>",
+                        vi: "Con người chiếm dụng diện tích đất lớn từ nhiều loài động vật => động vật bị buộc phải rời khỏi môi trường sống tự nhiên của chúng => mất nguồn thức ăn, nơi trú ẩn và sinh sản => không thể tìm được không gian sống mới hoặc nguồn thức ăn bị ô nhiễm => giảm cơ hội sống sót => số lượng suy giảm dần => một số loài trở nên nguy cấp (endangered) và có thể phải đối mặt với nguy cơ tuyệt chủng (extinction)."
+                    },
+                    {
+                        en: "<b>Habitat Loss: Pollution contaminate their habitats</b>",
+                        vi: `Chất thải công nghiệp, mảnh vụn nhựa (plastic debris) và hóa chất độc hại làm ô nhiễm sông, đại dương, rừng và đất => động vật bị buộc phải sống trong môi trường suy thoái (degraded environments) => động vật chật vật để thích nghi => gánh chịu các vấn đề về sức khỏe, ngộ độc và khả năng sinh sản.
+                            <br><i>Ví dụ: Rùa biển như đã đề cập ở trên.</i>`
+                    },
+                    {
+                        en: "<b>Habitat Loss: Greenhouse gas emissions contribute to climate changes</b>",
+                        vi: `Bao gồm lũ lụt, hạn hán, sóng nhiệt => động vật chật vật để thích ứng với các điều kiện thay đổi nhanh chóng => tỷ lệ sinh sản và sống sót giảm sút.
+                             <br><i>Ví dụ: Koalas: Úc đã trải qua những đợt hạn hán và sóng nhiệt khắc nghiệt => phá hủy những vùng rộng lớn là môi trường sống và nguồn thức ăn chính của gấu Koala => số lượng gấu Koala giảm đáng kể, đẩy loài này vào nguy cơ tuyệt chủng cao hơn.</i>`
+                    },
+                    {
+                        en: "<b>Illegal hunting and overexploitation of wildlife</b>",
+                        vi: `Động vật bị giết nhanh hơn tốc độ chúng có thể sinh sản => một số loài nhất định trở nên nguy cấp hoặc tuyệt chủng => phá vỡ chuỗi thức ăn (food chain) trong hệ sinh thái => dẫn đến mất cân bằng hệ sinh thái.
+                             <br><i>Ví dụ: Tê giác (Rhinos): Bị săn bắt bất hợp pháp lấy sừng, được đánh giá cao như những mặt hàng xa xỉ hoặc dùng trong một số loại thuốc truyền thống => gây ra sự sụt giảm nghiêm trọng số lượng tê giác.</i>`
+                    }
+                ]
+            },
+            {
+                title: "Animal Extinction",
+                type: "Solutions",
+                icon: "fa-shield-dog text-emerald-500",
+                items: [
+                    {
+                        en: "<b>Strengthen hunting regulations with heavier fines and stricter penalties</b>",
+                        vi: "Tăng cường quy định săn bắn với tiền phạt nặng hơn và hình phạt nghiêm ngặt hơn: Tăng cường các cuộc tuần tra bảo vệ động vật hoang dã (wildlife patrols) tại các khu bảo tồn => Giảm thiểu các hoạt động săn trộm (poaching)."
+                    },
+                    {
+                        en: "<b>Promote reusable alternatives such as paper bags and biodegradable products</b>",
+                        vi: "Khuyến khích các giải pháp thay thế tái sử dụng như túi giấy và các sản phẩm phân hủy sinh học: Giảm sự phụ thuộc vào các vật dụng dùng một lần (disposable items) => giảm thiểu ô nhiễm môi trường."
+                    },
+                    {
+                        en: "<b>Improve waste management and recycling systems</b>",
+                        vi: "Cải thiện hệ thống quản lý rác thải và tái chế: Đảm bảo thu gom và xử lý rác thải nhựa đúng cách => ngăn rác thải nhựa đi vào môi trường."
+                    },
+                    {
+                        en: "<b>Raise public awareness</b>",
+                        vi: "Giáo dục người dân về bảo tồn động vật hoang dã (wildlife conservation) và ngăn cản các hành vi mua bán bất hợp pháp các sản phẩm làm từ động vật nguy cấp => Giảm nhu cầu đối với các sản phẩm động vật hoang dã bất hợp pháp."
+                    },
+                    {
+                        en: "<b>Create artificial and captive breeding programs</b>",
+                        vi: "Tạo ra các chương trình nhân giống nuôi nhốt (captive breeding programs) và nhân tạo: Thiết lập môi trường mô phỏng gần giống nhất với môi trường sống tự nhiên của động vật => bảo vệ các loài nguy cấp khỏi các mối đe dọa => cung cấp điều kiện thích hợp để kiếm ăn, sinh sản và nuôi dưỡng con non => phục hồi quần thể của chúng và đưa chúng trở lại tự nhiên => ngăn ngừa sự tuyệt chủng của các loài và bảo tồn đa dạng sinh học."
+                    }
+                ]
+            }
+        ];
+
+        // --- APP STATE ---
+        let currentSectionIndex = 0;
+        let mode = 'student'; // 'student', 'grading', 'feedback'
+        let studentData = {
+            name: "",
+            answers: [] // Array of array of strings
+        };
+        let savedRange = null; // For restoring selection when adding note
+
+        // Initialize empty answers array
+        sectionsData.forEach(() => studentData.answers.push([]));
+
+        // --- INIT & URL PARSING ---
+        function initApp() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const hashData = window.location.hash.substring(1); // Remove #
+            
+            if (urlParams.get('mode')) {
+                mode = urlParams.get('mode');
+            }
+
+            if (hashData) {
+                try {
+                    // Fix Base64 decoding issues with Unicode
+                    const decodedStr = decodeURIComponent(atob(hashData).split('').map(function(c) {
+                        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                    }).join(''));
+                    
+                    studentData = JSON.parse(decodedStr);
+                    document.getElementById('studentName').value = studentData.name;
+                    document.getElementById('studentName').readOnly = true;
+                    document.getElementById('studentName').classList.add('bg-emerald-100', 'text-emerald-700', 'font-bold');
+                } catch (e) {
+                    console.error("Lỗi giải mã dữ liệu URL", e);
+                    showToast("Link không hợp lệ hoặc bị hỏng dữ liệu.");
+                    mode = 'student';
+                }
+            }
+
+            setupUIBasedOnMode();
+            renderSection(0);
+        }
+
+        function setupUIBasedOnMode() {
+            const modeInd = document.getElementById('mode-indicator');
+            const nameContainer = document.getElementById('student-name-container');
+
+            if (mode === 'grading') {
+                modeInd.innerHTML = "<span class='bg-purple-100 text-purple-700 px-2 py-1 rounded font-bold'><i class='fa-solid fa-pen-nib'></i> Giáo viên chấm bài</span>";
+                document.body.classList.add('grading-mode');
+                // Hide normal submit, show finish grading
+                document.getElementById('btn-submit').classList.replace('block', 'hidden');
+            } else if (mode === 'feedback') {
+                modeInd.innerHTML = "<span class='bg-green-100 text-green-700 px-2 py-1 rounded font-bold'><i class='fa-solid fa-check-to-slot'></i> Xem điểm & Nhận xét</span>";
+                document.getElementById('btn-submit').classList.replace('block', 'hidden');
+            } else {
+                modeInd.innerText = "Chế độ: Học sinh làm bài";
+            }
+        }
+
+        // --- RENDER LOGIC ---
+        function renderSection(index) {
+            const section = sectionsData[index];
+            const container = document.getElementById('quiz-container');
+            
+            // Update Progress
+            document.getElementById('section-counter').innerText = `Phần ${index + 1} / ${sectionsData.length}`;
+            document.getElementById('progress-bar').style.width = `${((index + 1) / sectionsData.length) * 100}%`;
+
+            // Fix Tailwind dynamic class rendering issue for theme
+            const badgeClasses = section.type === 'Solutions' 
+                ? 'bg-emerald-100 text-emerald-700' 
+                : 'bg-yellow-100 text-yellow-700';
+
+            let html = `
+                <div class="mb-6 border-b border-emerald-100 pb-4">
+                    <div class="inline-flex items-center justify-center px-3 py-1 rounded-full ${badgeClasses} text-xs font-bold mb-2 uppercase tracking-wider">
+                        ${section.type}
+                    </div>
+                    <h2 class="text-2xl font-bold text-emerald-900"><i class="fa-solid ${section.icon} mr-2"></i> ${section.title}</h2>
+                    <p class="text-emerald-600 mt-1 text-sm"><i class="fa-solid fa-language mr-1"></i> Dịch các ý sau sang tiếng Việt, giữ nguyên các từ khóa trong ngoặc ()</p>
+                </div>
+                <div class="space-y-6">
+            `;
+
+            section.items.forEach((item, itemIndex) => {
+                // Determine saved value
+                let val = "";
+                if (studentData.answers[index] && studentData.answers[index][itemIndex]) {
+                    val = studentData.answers[index][itemIndex];
+                }
+
+                html += `
+                    <div class="bg-emerald-50/50 rounded-xl p-4 border border-emerald-100/50">
+                        <div class="mb-3 text-emerald-900 leading-relaxed text-[15px]">
+                            <span class="w-6 h-6 inline-flex items-center justify-center bg-emerald-200 text-emerald-800 rounded-full text-xs font-bold mr-2 float-left mt-0.5">${itemIndex + 1}</span>
+                            <div class="ml-8">${item.en}</div>
+                        </div>
+                        <div class="mb-2 text-sm text-emerald-600 bg-white p-3 rounded-lg border border-emerald-50 shadow-sm leading-relaxed">
+                            <i class="fa-solid fa-lightbulb text-yellow-400 mr-1"></i> Gợi ý: ${item.vi}
+                        </div>
+                `;
+
+                if (mode === 'student') {
+                    // Form input (với chặn toàn diện: copy, paste, cut, drop)
+                    html += `<textarea id="input_${index}_${itemIndex}" class="w-full bg-white border border-emerald-200 rounded-xl p-4 text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 shadow-inner transition-shadow mt-2" placeholder="Nhập phần dịch/triển khai của bạn ở đây..." oninput="autoExpand(this); saveCurrentInput(${index}, ${itemIndex})" oncopy="return false" onpaste="return false" oncut="return false" ondrop="return false">${val}</textarea>`;
+                } else if (mode === 'grading') {
+                    // Content Editable for teachers
+                    html += `<div id="input_${index}_${itemIndex}" contenteditable="true" class="w-full bg-white border-2 border-dashed border-emerald-200 rounded-xl p-4 text-emerald-900 min-h-[80px] mt-2" oninput="saveCurrentInput(${index}, ${itemIndex}, true)">${val || '<span class="text-gray-400 italic">Học sinh bỏ trống.</span>'}</div>`;
+                } else if (mode === 'feedback') {
+                    // Read-only view
+                    html += `<div class="w-full bg-white border border-emerald-200 rounded-xl p-4 text-emerald-900 min-h-[80px] mt-2">${val || '<span class="text-gray-400 italic">Học sinh bỏ trống.</span>'}</div>`;
+                }
+
+                html += `</div>`;
+            });
+
+            html += `</div>`;
+            container.innerHTML = html;
+
+            // Run auto-expand for textareas
+            if (mode === 'student') {
+                container.querySelectorAll('textarea').forEach(txt => autoExpand(txt));
+            }
+
+            // Update Navigation Buttons
+            document.getElementById('btn-prev').style.display = index === 0 ? 'none' : 'block';
+            
+            if (index === sectionsData.length - 1) {
+                document.getElementById('btn-next').style.display = 'none';
+                if (mode === 'student') {
+                    document.getElementById('btn-submit').classList.replace('hidden', 'block');
+                } else if (mode === 'grading') {
+                    document.getElementById('btn-finish-grading').classList.replace('hidden', 'block');
+                }
+            } else {
+                document.getElementById('btn-next').style.display = 'block';
+                document.getElementById('btn-submit').classList.replace('block', 'hidden');
+                document.getElementById('btn-finish-grading').classList.replace('block', 'hidden');
+            }
+        }
+
+        function autoExpand(field) {
+            // Fix BUG: chiều cao tự nhân lên liên tục do tính sai padding
+            field.style.height = 'auto'; // Reset chiều cao để lấy chuẩn ScrollHeight
+            const computed = window.getComputedStyle(field);
+            const borderTop = parseInt(computed.getPropertyValue('border-top-width'), 10) || 0;
+            const borderBottom = parseInt(computed.getPropertyValue('border-bottom-width'), 10) || 0;
+            // padding đã có sẵn bên trong scrollHeight, không cần cộng thêm nữa
+            field.style.height = (field.scrollHeight + borderTop + borderBottom) + 'px';
+        }
+
+        function saveCurrentInput(sectionIdx, itemIdx, isHtml = false) {
+            const el = document.getElementById(`input_${sectionIdx}_${itemIdx}`);
+            if(!studentData.answers[sectionIdx]) studentData.answers[sectionIdx] = [];
+            studentData.answers[sectionIdx][itemIdx] = isHtml ? el.innerHTML : el.value;
+        }
+
+        function navigate(dir) {
+            // Save current view inputs before leaving
+            saveAllCurrentView();
+            
+            const newIndex = currentSectionIndex + dir;
+            if (newIndex >= 0 && newIndex < sectionsData.length) {
+                currentSectionIndex = newIndex;
+                renderSection(currentSectionIndex);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function saveAllCurrentView() {
+            const section = sectionsData[currentSectionIndex];
+            section.items.forEach((_, itemIdx) => {
+                const el = document.getElementById(`input_${currentSectionIndex}_${itemIdx}`);
+                if (el) {
+                    saveCurrentInput(currentSectionIndex, itemIdx, mode !== 'student');
+                }
+            });
+        }
+
+        // --- SUBMISSION & ENCODING ---
+        function encodeDataForUrl(dataObj) {
+            // Convert to JSON string, encode special chars to avoid Base64 error, then base64
+            const str = JSON.stringify(dataObj);
+            const bytes = new TextEncoder().encode(str);
+            const binString = String.fromCodePoint(...bytes);
+            return btoa(binString);
+        }
+
+        function submitWork() {
+            const nameInput = document.getElementById('studentName').value.trim();
+            if (!nameInput) {
+                alert("Vui lòng điền Họ và tên trước khi nộp bài!");
+                document.getElementById('studentName').focus();
+                return;
+            }
+
+            saveAllCurrentView();
+            studentData.name = nameInput;
+
+            const base64Data = encodeDataForUrl(studentData);
+            
+            // Build Teacher URL
+            const url = new URL(window.location.href.split('?')[0].split('#')[0]);
+            url.searchParams.set('mode', 'grading');
+            url.hash = data = base64Data;
+            
+            // Show Banner
+            const banner = document.getElementById('action-banner');
+            banner.classList.remove('hidden');
+            banner.dataset.shareUrl = url.toString();
+            document.getElementById('banner-text').innerText = "Đã lưu bài! Hãy copy link dưới đây gửi Giáo viên để chấm.";
+            
+            showToast("Đã lưu bài thành công!");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function finishGrading() {
+            saveAllCurrentView();
+            const base64Data = encodeDataForUrl(studentData);
+            
+            // Build Student Feedback URL
+            const url = new URL(window.location.href.split('?')[0].split('#')[0]);
+            url.searchParams.set('mode', 'feedback');
+            url.hash = data = base64Data;
+            
+            // Show Banner
+            const banner = document.getElementById('action-banner');
+            banner.classList.remove('hidden');
+            banner.classList.replace('bg-emerald-500', 'bg-purple-600');
+            banner.dataset.shareUrl = url.toString();
+            document.getElementById('banner-text').innerText = "Đã chấm xong! Copy link này gửi lại cho Học sinh để xem điểm & lời phê.";
+            
+            showToast("Đã lưu kết quả chấm!");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function copyCurrentUrl() {
+            const banner = document.getElementById('action-banner');
+            const urlToCopy = banner.dataset.shareUrl;
+            
+            // Use fallback mechanism since navigator.clipboard might fail in iframes
+            const textArea = document.createElement("textarea");
+            textArea.value = urlToCopy;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Đã copy link vào bộ nhớ tạm!");
+            } catch (err) {
+                console.error('Lỗi copy:', err);
+                prompt("Hãy copy link thủ công:", urlToCopy);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- TEACHER GRADING TOOLS ---
+        
+        // Listen for text selection to show mini-toolbar
+        document.addEventListener('mouseup', function(e) {
+            if (mode !== 'grading') return;
+            
+            const toolbar = document.getElementById('mini-toolbar');
+            const noteModal = document.getElementById('note-input-modal');
+            const selection = window.getSelection();
+
+            // Hide note modal if clicking outside
+            if (!noteModal.contains(e.target) && !e.target.closest('.fa-comment-medical')) {
+                noteModal.style.display = 'none';
+            }
+
+            if (selection.toString().length > 0 && e.target.isContentEditable) {
+                const range = selection.getRangeAt(0);
+                const rect = range.getBoundingClientRect();
+                
+                // Position toolbar exactly above the selection
+                toolbar.style.display = 'flex';
+                toolbar.style.top = (window.scrollY + rect.top - 50) + 'px';
+                toolbar.style.left = Math.max(10, rect.left + (rect.width / 2) - (toolbar.offsetWidth / 2)) + 'px';
+            } else if (!toolbar.contains(e.target) && !noteModal.contains(e.target)) {
+                toolbar.style.display = 'none';
+            }
+        });
+
+        function formatText(command, value = null) {
+            document.execCommand(command, false, value);
+            // Re-trigger saving
+            const section = sectionsData[currentSectionIndex];
+            section.items.forEach((_, itemIdx) => {
+                const el = document.getElementById(`input_${currentSectionIndex}_${itemIdx}`);
+                if(el === document.activeElement) {
+                    saveCurrentInput(currentSectionIndex, itemIdx, true);
+                }
+            });
+        }
+
+        function openNoteModal() {
+            const selection = window.getSelection();
+            if(selection.rangeCount > 0) {
+                savedRange = selection.getRangeAt(0).cloneRange();
+                const toolbar = document.getElementById('mini-toolbar');
+                const noteModal = document.getElementById('note-input-modal');
+                
+                // Position modal below toolbar
+                noteModal.style.display = 'block';
+                noteModal.style.top = (parseInt(toolbar.style.top) + 45) + 'px';
+                noteModal.style.left = toolbar.style.left;
+                
+                document.getElementById('note-textarea').value = '';
+                document.getElementById('note-textarea').focus();
+            }
+        }
+
+        function closeNoteModal() {
+            document.getElementById('note-input-modal').style.display = 'none';
+            savedRange = null;
+        }
+
+        function confirmNote() {
+            const noteText = document.getElementById('note-textarea').value.trim();
+            if (!noteText || !savedRange) return;
+
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(savedRange);
+
+            // Wrap selection in custom span
+            const span = document.createElement('span');
+            span.className = 'teacher-note-highlight';
+            span.setAttribute('data-note', noteText);
+            span.title = "(Click để xem ghi chú)";
+            
+            try {
+                // Extract contents and wrap
+                span.appendChild(savedRange.extractContents());
+                savedRange.insertNode(span);
+            } catch(e) {
+                // Fallback for some weird DOM nesting issues
+                document.execCommand('insertHTML', false, `<span class="teacher-note-highlight" data-note="${noteText}" title="(Click để xem ghi chú)">${selection.toString()}</span>`);
+            }
+            
+            closeNoteModal();
+            document.getElementById('mini-toolbar').style.display = 'none';
+            showToast("Đã thêm lời phê!");
+            
+            // Trigger save
+            saveAllCurrentView();
+        }
+
+        // --- STUDENT FEEDBACK VIEW (TOOLTIPS) ---
+        
+        const tooltip = document.getElementById('tooltip');
+        
+        document.addEventListener('click', function(e) {
+            // Close tooltip if clicking elsewhere
+            if (!e.target.classList.contains('teacher-note-highlight')) {
+                tooltip.style.opacity = '0';
+                setTimeout(() => { if(tooltip.style.opacity === '0') tooltip.style.display = 'none'; }, 200);
+            }
+        });
+
+        // Event delegation for dynamically added spans
+        document.getElementById('quiz-container').addEventListener('click', function(e) {
+            if (e.target.classList.contains('teacher-note-highlight')) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const note = e.target.getAttribute('data-note');
+                tooltip.innerText = note;
+                tooltip.style.display = 'block';
+                
+                // Calculate position
+                const rect = e.target.getBoundingClientRect();
+                tooltip.style.top = (window.scrollY + rect.top - tooltip.offsetHeight - 10) + 'px';
+                tooltip.style.left = (rect.left + (rect.width / 2) - (tooltip.offsetWidth / 2)) + 'px';
+                
+                // Prevent going off screen left
+                if(parseInt(tooltip.style.left) < 10) {
+                     tooltip.style.left = '10px';
+                     tooltip.style.setProperty('--after-left', rect.left + (rect.width/2) - 10 + 'px');
+                }
+                
+                setTimeout(() => tooltip.style.opacity = '1', 10);
+            }
+        });
+
+        // Start the app
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
